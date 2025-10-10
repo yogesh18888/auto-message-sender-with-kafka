@@ -3,10 +3,10 @@ httpserver:
 
 postgresql:
   host: 'localhost'
-  port: 3306
-  username: 'appuser'
-  password: 'AppUser@123'
-  database: 'employee'
+  port: 5432
+  username: 'dcai_user'
+  password: 'dcai_password'
+  database: 'dcai_backend'
 
 redis:
   address: '127.0.0.1'

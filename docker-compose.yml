@@ -4,9 +4,11 @@ services:
   app:
     build: .
     ports:
-      - "8080:8080"
+      - "8082:8082"
+    volumes:
+      - ./config:/app/config # Mount YAML config into container
     environment:
-      - DB_DSN=host=db user=postgres password=secret dbname=messages port=5432 sslmode=disable
+      - CONFIG_PATH=config/server-dev.yaml
     depends_on:
       - db
 
@@ -16,7 +18,7 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: secret
-      POSTGRES_DB: messages
+      POSTGRES_DB: auto-message-sender
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:

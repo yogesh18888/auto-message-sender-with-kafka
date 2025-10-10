@@ -21,9 +21,30 @@ func SetupRoutes(r *gin.Engine, dbConn *sql.DB) {
 	})
 
 	r.GET("/messages/sent", func(c *gin.Context) {
+		rows, err := dbConn.Query(`SELECT id, to_phone, content, sent, sent_at, message_id FROM messages WHERE sent = true`)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to query sent messages"})
+			return
+		}
+		defer rows.Close()
+
 		var sent []database.Message
-		//dbConn.Where("sent = true").Find(&sent)
-		c.JSON(200, sent)
+		for rows.Next() {
+			var m database.Message
+			err := rows.Scan(&m.ID, &m.ToPhone, &m.Content, &m.Sent, &m.SentAt, &m.MessageID)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to scan sent messages"})
+				return
+			}
+			sent = append(sent, m)
+		}
+
+		if err := rows.Err(); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Error iterating rows"})
+			return
+		}
+
+		c.JSON(http.StatusOK, sent)
 	})
 }
 

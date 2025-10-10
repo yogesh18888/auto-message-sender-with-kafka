@@ -1,5 +1,5 @@
 # Use official Go base image
-FROM golang:1.20-alpine
+FROM golang:1.20-alpine3.18
 
 # Set working directory inside the container
 WORKDIR /app
@@ -13,14 +13,14 @@ COPY go.mod go.sum ./
 # Download dependencies
 RUN go mod download
 
-# Copy the rest of the code
+# Copy the rest of the code, including config directory
 COPY . .
 
 # Build the app
 RUN go build -o main ./cmd/main.go
 
 # Expose port
-EXPOSE 8080
+EXPOSE 8082
 
 # Run the executable
 CMD ["./main"]

@@ -15,7 +15,7 @@ var DatabaseConnection *sql.DB
 func ConnectDB(serverConfig *config.Config) {
 	rlog.Info("connecting to db")
 	dsn := fmt.Sprintf(
-		"host=%s port=%d user=%s password=%s dbname=%s",
+		"host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
 		serverConfig.DBServerConfig.Host,
 		serverConfig.DBServerConfig.Port,
 		serverConfig.DBServerConfig.Username,

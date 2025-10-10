@@ -20,8 +20,7 @@ git clone https://github.com/yogesh18888/auto-message-sender-insider-project.git
 cd auto-message-sender-insider-project
 
 # Run the app + PostgreSQL
-docker-compose up --build
+docker compose build
 
 # Run manually in IDE
-export DB_DSN="host=localhost user=postgres password=secret dbname=messages port=5432 sslmode=disable"
-go run cmd/main.go
+go run cmd/main.go -config config/server-dev.yaml

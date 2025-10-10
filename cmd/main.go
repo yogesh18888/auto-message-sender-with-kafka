@@ -19,8 +19,8 @@ func main() {
 
 	flag.Parse()
 	serverConfig := config.LoadConfig(*configFile)
-	rlog.Info("SQL Host = ", serverConfig.DBServerConfig.Host)
-	rlog.Info("SQL Port = ", serverConfig.DBServerConfig.Port)
+	rlog.Info("DB Host = ", serverConfig.DBServerConfig.Host)
+	rlog.Info("DB Port = ", serverConfig.DBServerConfig.Port)
 	database.ConnectDB(serverConfig)
 
 	scheduler.StartScheduler(database.DatabaseConnection) // Start sending 2 messages every 2 minutes

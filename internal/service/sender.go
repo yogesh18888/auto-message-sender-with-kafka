@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io/ioutil"
 	"net/http"
 	"time"
 
@@ -16,6 +17,7 @@ const webhookURL = "https://webhook.site/5d06f938-94d1-4667-8ad8-fbbd0cc6aaa5"
 const authKey = "INS.me1x9uMcyYGlhKKQVPoc.bO3j9aZwRTOcA2Ywo"
 
 func ProcessMessages(dbConn *sql.DB) {
+	rlog.Info("processing messages")
 	// Step 1: Query up to 2 unsent messages
 	rows, err := dbConn.Query(`SELECT id, to_phone, content FROM messages WHERE sent = false LIMIT 2`)
 	if err != nil {
@@ -39,15 +41,17 @@ func ProcessMessages(dbConn *sql.DB) {
 
 	// Step 2: Send messages and update DB
 	for _, msg := range messages {
-		if sendMessage(msg) {
+		msgId, err := sendMessage(msg)
+		rlog.Info("response msgId:", msgId)
+		if err != nil {
 			now := time.Now()
-			messageID := fmt.Sprintf("msg_%d", msg.ID) // Replace with actual ID from webhook if available
+			//messageID := fmt.Sprintf("msg_%d", msg.ID) // Replace with actual ID from webhook if available
 
 			_, err := dbConn.Exec(`
 				UPDATE messages 
 				SET sent = true, sent_at = $1, message_id = $2
 				WHERE id = $3
-			`, now, messageID, msg.ID)
+			`, now, msgId, msg.ID)
 
 			if err != nil {
 				rlog.Error(fmt.Sprintf("Error updating message status for ID %d: %v\n", msg.ID, err))
@@ -59,7 +63,7 @@ func ProcessMessages(dbConn *sql.DB) {
 	}
 }
 
-func sendMessage(msg database.Message) bool {
+func sendMessage(msg database.Message) (string, error) {
 	body, _ := json.Marshal(map[string]string{
 		"to":      msg.ToPhone,
 		"content": msg.Content,
@@ -73,9 +77,31 @@ func sendMessage(msg database.Message) bool {
 	resp, err := client.Do(req)
 	if err != nil {
 		rlog.Error(fmt.Sprintf("Failed to send message ID %d: %v\n", msg.ID, err))
-		return false
+		return "", err
 	}
 	defer resp.Body.Close()
 
-	return resp.StatusCode == http.StatusOK
+	if resp.StatusCode != http.StatusOK {
+		rlog.Error(fmt.Sprintf("Failed to send message ID %d: status code %d\n", msg.ID, resp.StatusCode))
+		return "", fmt.Errorf("unexpected status code: %d", resp.StatusCode)
+	}
+
+	responseBytes, err := ioutil.ReadAll(resp.Body)
+	if err != nil {
+		rlog.Error("Error while reading raw response:", err)
+	}
+	responseStr := string(responseBytes)
+	rlog.Info("response;", responseStr)
+	// Read and parse response
+	var responseBody struct {
+		MessageID string `json:"ID"`
+		Status    string `json:"status"`
+	}
+
+	if err := json.NewDecoder(resp.Body).Decode(&responseBody); err != nil {
+		rlog.Error(fmt.Sprintf("Failed to decode webhook response for message ID %d: %v\n", msg.ID, err))
+		return "", err
+	}
+
+	return responseBody.MessageID, nil
 }

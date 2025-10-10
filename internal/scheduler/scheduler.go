@@ -4,12 +4,14 @@ import (
 	"auto-message-sender-insider-project/internal/service"
 	"database/sql"
 	"time"
+
+	"github.com/romana/rlog"
 )
 
 var stopChan = make(chan bool)
 
 func StartScheduler(db *sql.DB) {
-	ticker := time.NewTicker(2 * time.Minute)
+	ticker := time.NewTicker(1 * time.Minute)
 
 	go func() {
 		for {
@@ -25,5 +27,6 @@ func StartScheduler(db *sql.DB) {
 }
 
 func StopScheduler() {
+	rlog.Info("stop request received")
 	stopChan <- true
 }

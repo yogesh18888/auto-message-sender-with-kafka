@@ -22,10 +22,10 @@ func InitRedis(serverConfig *config.Config) {
 		DB:       serverConfig.RedisConfig.DB,
 	})
 
-	// Test connection
 	_, err := RedisClient.Ping(Ctx).Result()
 	if err != nil {
 		rlog.Critical(fmt.Sprintf("Failed to connect to Redis: %v", err))
+	} else {
+		rlog.Info("Connected to Redis successfully!")
 	}
-	rlog.Info("Connected to Redis successfully!")
 }

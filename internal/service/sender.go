@@ -7,10 +7,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"net/http"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/romana/rlog"
 )
 
@@ -46,30 +46,38 @@ func ProcessMessages(appCtx *appcontext.AppContext) {
 
 	// Step 2: Send messages and update DB
 	for _, msg := range messages {
-		msgId, err := sendMessage(msg)
-		rlog.Info("response msgId:", msgId)
-		if err != nil {
+		respMsgId, err := sendMessage(msg)
+		rlog.Info("response msgId:", respMsgId)
+		if err == nil {
 			now := time.Now()
-			messageID := fmt.Sprintf("msg_%d", msg.ID) // Replace with actual ID from webhook if available
-
 			_, err := appCtx.DB.Exec(
 				`UPDATE messages 
 				SET sent = true, sent_at = $1, message_id = $2
 				WHERE id = $3`,
-				now, messageID, msg.ID)
+				now, respMsgId, msg.ID)
 
 			if err != nil {
 				rlog.Error(fmt.Sprintf("Error updating message status for ID %d: %v\n", msg.ID, err))
 			} else {
 				rlog.Info(fmt.Sprintf("Message ID %d marked as sent.\n", msg.ID))
-				cacheKey := fmt.Sprintf("message:%d", msg.ID)
-				cacheValue := fmt.Sprintf("%s|%s", msgId, now.Format(time.RFC3339))
+				// Check if Redis client is available and server is reachable
+				if appCtx.RedisClient != nil {
+					_, err := appCtx.RedisClient.Ping(Ctx).Result()
+					if err != nil {
+						rlog.Warn("Redis not available, skipping caching:", err)
+					} else {
+						cacheKey := fmt.Sprintf("message:%d", msg.ID)
+						cacheValue := fmt.Sprintf("%s|%s", respMsgId, now.Format(time.RFC3339))
 
-				err = appCtx.RedisClient.Set(Ctx, cacheKey, cacheValue, 24*time.Hour).Err()
-				if err != nil {
-					rlog.Error("Failed to cache message:", err)
+						err := appCtx.RedisClient.Set(Ctx, cacheKey, cacheValue, 24*time.Hour).Err()
+						if err != nil {
+							rlog.Error("Failed to cache message:", err)
+						} else {
+							rlog.Info("Cached message:", cacheKey)
+						}
+					}
 				} else {
-					rlog.Info("Cached message:", cacheKey)
+					rlog.Warn("Redis client not initialized, skipping caching")
 				}
 			}
 		}
@@ -94,27 +102,22 @@ func sendMessage(msg database.Message) (string, error) {
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode != http.StatusOK {
-		rlog.Error(fmt.Sprintf("Failed to send message ID %d: status code %d\n", msg.ID, resp.StatusCode))
+	if resp.StatusCode != http.StatusAccepted {
+		rlog.Error(fmt.Sprintf("Response status code is other than expected for message ID %d: status code %d\n", msg.ID, resp.StatusCode))
 		return "", fmt.Errorf("unexpected status code: %d", resp.StatusCode)
 	}
 
-	responseBytes, err := ioutil.ReadAll(resp.Body)
-	if err != nil {
-		rlog.Error("Error while reading raw response:", err)
-	}
-	responseStr := string(responseBytes)
-	rlog.Info("response:", responseStr)
-	// Read and parse response
+	// Simulate: Read and parse response
 	var responseBody struct {
-		MessageID string `json:"ID"`
-		Status    string `json:"status"`
+		MessageID string `json:"messageId"`
+		Status    string `json:"message"`
 	}
 
 	if err := json.NewDecoder(resp.Body).Decode(&responseBody); err != nil {
 		rlog.Error(fmt.Sprintf("Failed to decode webhook response for message ID %d: %v\n", msg.ID, err))
 		return "", err
 	}
-
-	return responseBody.MessageID, nil
+	rlog.Info("Response body:", responseBody)
+	// sending unique id at application level as we are not getting actual id from free version of webhook.site
+	return uuid.New().String(), nil
 }

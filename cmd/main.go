@@ -37,10 +37,8 @@ func main() {
 
 	flag.Parse()
 	serverConfig := config.LoadConfig(*configFile)
-	rlog.Info("DB Host = ", serverConfig.DBServerConfig.Host)
-	rlog.Info("DB Port = ", serverConfig.DBServerConfig.Port)
-	database.ConnectDB(serverConfig)
 
+	database.ConnectDB(serverConfig)
 	database.InitRedis(serverConfig)
 
 	appCtx := &appcontext.AppContext{

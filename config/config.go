@@ -22,8 +22,7 @@ func LoadConfig(filename string) *Config {
 }
 
 type HttpServerConfig struct {
-	Port         int    `yaml:"port"`
-	WebappFolder string `yaml:"webapp_folder"`
+	Port int `yaml:"port"`
 }
 
 type DBServerConfig struct {
@@ -42,8 +41,8 @@ type RedisConfig struct {
 
 type Config struct {
 	// The following attributes are initialized from the server.yaml file
-	HttpServerConfig *HttpServerConfig `yaml:"httpserver"`
-	DBServerConfig   *DBServerConfig   `yaml:"postgresql"`
-	RedisConfig      *RedisConfig      `yaml:"redis"`
-	Environment      string            `yaml:"env"`
+	HttpServerConfig   *HttpServerConfig `yaml:"httpserver"`
+	DBServerConfig     *DBServerConfig   `yaml:"postgresql"`
+	RedisConfig        *RedisConfig      `yaml:"redis"`
+	MsgSendingInterval int               `yaml:"msg_sending_interval"`
 }

@@ -1,8 +1,8 @@
 package scheduler
 
 import (
+	"auto-message-sender-insider-project/internal/appcontext"
 	"auto-message-sender-insider-project/internal/service"
-	"database/sql"
 	"time"
 
 	"github.com/romana/rlog"
@@ -10,14 +10,15 @@ import (
 
 var stopChan = make(chan bool)
 
-func StartScheduler(db *sql.DB) {
-	ticker := time.NewTicker(1 * time.Minute)
+func StartScheduler(appCtx *appcontext.AppContext) {
+	interval := appCtx.ServerConfig.MsgSendingInterval
+	ticker := time.NewTicker(time.Duration(interval) * time.Minute)
 
 	go func() {
 		for {
 			select {
 			case <-ticker.C:
-				service.ProcessMessages(db)
+				service.ProcessMessages(appCtx)
 			case <-stopChan:
 				ticker.Stop()
 				return

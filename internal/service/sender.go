@@ -1,9 +1,10 @@
 package service
 
 import (
+	"auto-message-sender-insider-project/internal/appcontext"
 	"auto-message-sender-insider-project/internal/database"
 	"bytes"
-	"database/sql"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
@@ -16,10 +17,14 @@ import (
 const webhookURL = "https://webhook.site/5d06f938-94d1-4667-8ad8-fbbd0cc6aaa5"
 const authKey = "INS.me1x9uMcyYGlhKKQVPoc.bO3j9aZwRTOcA2Ywo"
 
-func ProcessMessages(dbConn *sql.DB) {
+var (
+	Ctx = context.Background()
+)
+
+func ProcessMessages(appCtx *appcontext.AppContext) {
 	rlog.Info("processing messages")
 	// Step 1: Query up to 2 unsent messages
-	rows, err := dbConn.Query(`SELECT id, to_phone, content FROM messages WHERE sent = false LIMIT 2`)
+	rows, err := appCtx.DB.Query(`SELECT id, to_phone, content FROM messages WHERE sent = false LIMIT 2`)
 	if err != nil {
 		rlog.Error(fmt.Sprintf("Error querying unsent messages: %v\n", err))
 		return
@@ -45,19 +50,27 @@ func ProcessMessages(dbConn *sql.DB) {
 		rlog.Info("response msgId:", msgId)
 		if err != nil {
 			now := time.Now()
-			//messageID := fmt.Sprintf("msg_%d", msg.ID) // Replace with actual ID from webhook if available
+			messageID := fmt.Sprintf("msg_%d", msg.ID) // Replace with actual ID from webhook if available
 
-			_, err := dbConn.Exec(`
-				UPDATE messages 
+			_, err := appCtx.DB.Exec(
+				`UPDATE messages 
 				SET sent = true, sent_at = $1, message_id = $2
-				WHERE id = $3
-			`, now, msgId, msg.ID)
+				WHERE id = $3`,
+				now, messageID, msg.ID)
 
 			if err != nil {
 				rlog.Error(fmt.Sprintf("Error updating message status for ID %d: %v\n", msg.ID, err))
 			} else {
 				rlog.Info(fmt.Sprintf("Message ID %d marked as sent.\n", msg.ID))
-				// TODO: Cache messageID to Redis if needed
+				cacheKey := fmt.Sprintf("message:%d", msg.ID)
+				cacheValue := fmt.Sprintf("%s|%s", msgId, now.Format(time.RFC3339))
+
+				err = appCtx.RedisClient.Set(Ctx, cacheKey, cacheValue, 24*time.Hour).Err()
+				if err != nil {
+					rlog.Error("Failed to cache message:", err)
+				} else {
+					rlog.Info("Cached message:", cacheKey)
+				}
 			}
 		}
 	}
@@ -91,7 +104,7 @@ func sendMessage(msg database.Message) (string, error) {
 		rlog.Error("Error while reading raw response:", err)
 	}
 	responseStr := string(responseBytes)
-	rlog.Info("response;", responseStr)
+	rlog.Info("response:", responseStr)
 	// Read and parse response
 	var responseBody struct {
 		MessageID string `json:"ID"`

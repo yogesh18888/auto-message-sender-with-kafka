@@ -11,6 +11,6 @@ postgresql:
 redis:
   address: '127.0.0.1'
   port: 6379
-  db: 15
+  db: 0
 
-env: 'dev'
+msg_sending_interval: 2

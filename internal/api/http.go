@@ -1,17 +1,17 @@
 package api
 
 import (
+	"auto-message-sender-insider-project/internal/appcontext"
 	"auto-message-sender-insider-project/internal/database"
 	"auto-message-sender-insider-project/internal/scheduler"
-	"database/sql"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
 
-func SetupRoutes(r *gin.Engine, dbConn *sql.DB) {
+func SetupRoutes(r *gin.Engine, appCtx *appcontext.AppContext) {
 	r.POST("/start", AuthMiddleware(), func(c *gin.Context) {
-		go scheduler.StartScheduler(dbConn)
+		go scheduler.StartScheduler(appCtx)
 		c.JSON(200, gin.H{"message": "Scheduler started"})
 	})
 
@@ -21,7 +21,7 @@ func SetupRoutes(r *gin.Engine, dbConn *sql.DB) {
 	})
 
 	r.GET("/messages/sent", func(c *gin.Context) {
-		rows, err := dbConn.Query(`SELECT id, to_phone, content, sent, sent_at, message_id FROM messages WHERE sent = true`)
+		rows, err := appCtx.DB.Query(`SELECT id, to_phone, content, sent, sent_at, message_id FROM messages WHERE sent = true`)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to query sent messages"})
 			return

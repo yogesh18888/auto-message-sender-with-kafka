@@ -11,7 +11,7 @@ import (
 var stopChan = make(chan bool)
 
 // StartScheduler godoc
-// @Summary Starts the message scheduler at particlar interval
+// @Summary Starts the message sender scheduler
 // @Description Triggers the background job in startup that sends scheduled messages
 // @Tags Scheduler
 func StartScheduler(appCtx *appcontext.AppContext) {

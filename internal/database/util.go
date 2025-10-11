@@ -20,7 +20,7 @@ const demoInsertSQL = `INSERT INTO messages (to_phone, content, sent, sent_at, m
 VALUES
     ('+12345678', 'Hello, this is your first message!', false, NULL, NULL),
     ('+19876543', 'Reminder: Your appointment is tomorrow.', false, NULL, NULL),
-    ('+44791112', 'Promo: Get 20%% off on your next purchase!', false, NULL, NULL),
+    ('+44791112', 'Promo: Get 20% off on your next purchase!', false, NULL, NULL),
     ('+90555123', 'Your OTP code is 123456.', false, NULL, NULL),
     ('+55119876', 'Thanks for signing up!', false, NULL, NULL);
 `

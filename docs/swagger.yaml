@@ -46,7 +46,9 @@ paths:
     post:
       consumes:
       - application/json
-      description: Triggers the background job that sends scheduled messages
+      description: |-
+        Triggers the background job that sends scheduled messages.
+        **Note:** Set header `Authorization` with value `Bearer secret-token`
       produces:
       - application/json
       responses:
@@ -65,21 +67,18 @@ paths:
       - Scheduler
   /stop:
     post:
+      description: '**Note:** Set header `Authorization` with value `Bearer secret-token`'
       produces:
       - application/json
       responses:
         "200":
-          description: 'Scheduler stopped" example({"message": "Scheduler stopped"})'
+          description: OK
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/api.SchedulerResponse'
         "401":
-          description: 'Unauthorized" example({"message": "Unauthorized"})'
+          description: Unauthorized
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/api.SchedulerResponse'
       security:
       - BearerAuth: []
       summary: Stops the message scheduler

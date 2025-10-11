@@ -43,7 +43,8 @@ func AuthMiddleware() gin.HandlerFunc {
 
 // StartSchedulerHandler godoc
 // @Summary Starts the message scheduler
-// @Description Triggers the background job that sends scheduled messages
+// @Description Triggers the background job that sends scheduled messages.
+// @Description **Note:** Set header `Authorization` with value `Bearer secret-token`
 // @Tags Scheduler
 // @Security BearerAuth
 // @Accept json
@@ -58,6 +59,7 @@ func StartSchedulerHandler(c *gin.Context, appCtx *appcontext.AppContext) {
 
 // StopSchedulerHandler godoc
 // @Summary Stops the message scheduler
+// @Description **Note:** Set header `Authorization` with value `Bearer secret-token`
 // @Tags Scheduler
 // @Security BearerAuth
 // @Produce json

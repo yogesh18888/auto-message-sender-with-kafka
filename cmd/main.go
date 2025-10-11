@@ -32,9 +32,6 @@ var (
 )
 
 func main() {
-	// To run in development environment IDE:
-	// go run cmd/main.go -config config/server-dev.yaml
-
 	flag.Parse()
 	serverConfig := config.LoadConfig(*configFile)
 
@@ -54,7 +51,7 @@ func main() {
 		}
 	}
 
-	scheduler.StartScheduler(appCtx) // Start sending 2 messages every 2 minutes
+	scheduler.StartScheduler(appCtx)
 
 	r := gin.Default()
 	api.SetupRoutes(r, appCtx)

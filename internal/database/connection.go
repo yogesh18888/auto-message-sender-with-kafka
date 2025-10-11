@@ -27,10 +27,10 @@ func ConnectDB(serverConfig *config.Config) {
 	if err != nil {
 		rlog.Critical(fmt.Sprintf("Failed to connect to database: %v", err))
 	}
-	// Set connection pool properties (important for production)
-	conn.SetConnMaxLifetime(time.Minute * 3) // Maximum amount of time a connection may be reused
-	conn.SetMaxOpenConns(10)                 // Maximum number of open connections to the database
-	conn.SetMaxIdleConns(10)                 // Maximum number of connections in the idle connection pool
+
+	conn.SetConnMaxLifetime(time.Minute * 3)
+	conn.SetMaxOpenConns(10)
+	conn.SetMaxIdleConns(10)
 	conn.Stats()
 
 	if err := conn.Ping(); err != nil {

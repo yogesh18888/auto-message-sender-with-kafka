@@ -40,7 +40,6 @@ type RedisConfig struct {
 }
 
 type Config struct {
-	// The following attributes are initialized from the server.yaml file
 	HttpServerConfig   *HttpServerConfig `yaml:"httpserver"`
 	DBServerConfig     *DBServerConfig   `yaml:"postgresql"`
 	RedisConfig        *RedisConfig      `yaml:"redis"`

@@ -45,7 +45,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Triggers the background job that sends scheduled messages",
+                "description": "Triggers the background job that sends scheduled messages.\n**Note:** Set header ` + "`" + `Authorization` + "`" + ` with value ` + "`" + `Bearer secret-token` + "`" + `",
                 "consumes": [
                     "application/json"
                 ],
@@ -79,6 +79,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "**Note:** Set header ` + "`" + `Authorization` + "`" + ` with value ` + "`" + `Bearer secret-token` + "`" + `",
                 "produces": [
                     "application/json"
                 ],
@@ -88,21 +89,15 @@ const docTemplate = `{
                 "summary": "Stops the message scheduler",
                 "responses": {
                     "200": {
-                        "description": "Scheduler stopped\" example({\"message\": \"Scheduler stopped\"})",
+                        "description": "OK",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/api.SchedulerResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized\" example({\"message\": \"Unauthorized\"})",
+                        "description": "Unauthorized",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/api.SchedulerResponse"
                         }
                     }
                 }

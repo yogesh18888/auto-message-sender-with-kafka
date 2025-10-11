@@ -14,3 +14,5 @@ redis:
   db: 0
 
 msg_sending_interval: 2
+
+env : 'dev'

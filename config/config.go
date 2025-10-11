@@ -44,5 +44,6 @@ type Config struct {
 	HttpServerConfig   *HttpServerConfig `yaml:"httpserver"`
 	DBServerConfig     *DBServerConfig   `yaml:"postgresql"`
 	RedisConfig        *RedisConfig      `yaml:"redis"`
-	MsgSendingInterval int               `yaml:"msg_sending_interval"`
+	MsgSendingInterval *int              `yaml:"msg_sending_interval"`
+	Environment        *string           `yaml:"env"`
 }

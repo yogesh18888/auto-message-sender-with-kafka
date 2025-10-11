@@ -1,0 +1,96 @@
+basePath: /
+definitions:
+  api.SchedulerResponse:
+    properties:
+      message:
+        type: string
+    type: object
+  database.Message:
+    properties:
+      content:
+        type: string
+      id:
+        type: integer
+      messageID:
+        type: string
+      sent:
+        type: boolean
+      sentAt:
+        type: string
+      toPhone:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: System for sending messages at given interval & list all sent messages
+  title: Message Scheduler API
+  version: "1.0"
+paths:
+  /messages/sent:
+    get:
+      description: Returns all messages marked as sent
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/database.Message'
+            type: array
+      summary: List sent messages
+      tags:
+      - Messages
+  /start:
+    post:
+      consumes:
+      - application/json
+      description: Triggers the background job that sends scheduled messages
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.SchedulerResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/api.SchedulerResponse'
+      security:
+      - BearerAuth: []
+      summary: Starts the message scheduler
+      tags:
+      - Scheduler
+  /stop:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'Scheduler stopped" example({"message": "Scheduler stopped"})'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: 'Unauthorized" example({"message": "Unauthorized"})'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Stops the message scheduler
+      tags:
+      - Scheduler
+schemes:
+- http
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and your JWT token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

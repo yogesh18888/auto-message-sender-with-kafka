@@ -60,7 +60,7 @@ func LoadDemoData(db *sql.DB) error {
 		return fmt.Errorf("error counting messages: %v", err)
 	}
 	if count > 0 {
-		return fmt.Errorf("messages table already has data — skipping demo insert")
+		return fmt.Errorf("messages table already has data - skipping demo insert")
 	}
 
 	// 4. Insert demo data

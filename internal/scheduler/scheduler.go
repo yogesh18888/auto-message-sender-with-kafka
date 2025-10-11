@@ -10,9 +10,20 @@ import (
 
 var stopChan = make(chan bool)
 
+// StartScheduler godoc
+// @Summary Starts the message scheduler at particlar interval
+// @Description Triggers the background job in startup that sends scheduled messages
+// @Tags Scheduler
 func StartScheduler(appCtx *appcontext.AppContext) {
-	interval := appCtx.ServerConfig.MsgSendingInterval
-	ticker := time.NewTicker(time.Duration(interval) * time.Minute)
+	var interval *int
+	if appCtx.ServerConfig.MsgSendingInterval != nil && *appCtx.ServerConfig.MsgSendingInterval > 0 {
+		interval = appCtx.ServerConfig.MsgSendingInterval
+	} else {
+		defaultInterval := 2
+		interval = &defaultInterval
+	}
+
+	ticker := time.NewTicker(time.Duration(*interval) * time.Minute)
 
 	go func() {
 		for {

@@ -2,14 +2,14 @@ httpserver:
   port: 8082
 
 postgresql:
-  host: 'localhost'
+  host: 'db'
   port: 5432
-  username: 'dcai_user'
-  password: 'dcai_password'
-  database: 'dcai_backend'
+  username: 'postgres'
+  password: 'secret'
+  database: 'auto-message-sender'
 
 redis:
-  address: '127.0.0.1'
+  address: 'redis'
   port: 6379
   db: 0
 

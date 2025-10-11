@@ -1,9 +1,9 @@
 package config
 
 import (
-	"fmt"
 	"io/ioutil"
 
+	"github.com/romana/rlog"
 	"gopkg.in/yaml.v2"
 )
 
@@ -11,11 +11,11 @@ func LoadConfig(filename string) *Config {
 	var ServerConfig Config
 	bytes, err := ioutil.ReadFile(filename)
 	if err != nil {
-		fmt.Println("Config file could not be read.")
+		rlog.Error("Config file could not be read.")
 	}
 	err = yaml.Unmarshal(bytes, &ServerConfig)
 	if err != nil {
-		fmt.Println(err.Error())
+		rlog.Error(err.Error())
 	}
 
 	return &ServerConfig

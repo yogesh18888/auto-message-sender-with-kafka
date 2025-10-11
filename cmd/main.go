@@ -20,6 +20,7 @@ import (
 	"auto-message-sender-insider-project/internal/database"
 	"auto-message-sender-insider-project/internal/scheduler"
 	"flag"
+	"os"
 
 	"github.com/gin-gonic/gin"
 	"github.com/romana/rlog"
@@ -28,14 +29,22 @@ import (
 )
 
 var (
-	configFile = flag.String("config", "../../server-dev.yaml", "path to config file")
+	configFile = flag.String("config", "/app/config/server-dev.yaml", "path to config file")
 )
 
 func main() {
 	flag.Parse()
+	configPath := os.Getenv("CONFIG_PATH")
+	if configPath == "" {
+		configPath = *configFile
+	}
 	serverConfig := config.LoadConfig(*configFile)
 
-	database.ConnectDB(serverConfig)
+	dbErr := database.ConnectDB(serverConfig)
+	if dbErr != nil {
+		rlog.Error(dbErr)
+		os.Exit(1)
+	}
 	database.InitRedis(serverConfig)
 
 	appCtx := &appcontext.AppContext{

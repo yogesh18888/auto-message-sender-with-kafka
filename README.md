@@ -26,6 +26,7 @@ cd auto-message-sender-insider-project
 
 # Run the app + PostgreSQL
 docker compose build
+docker compose up -d
 ```
 
 ## Swagger URL

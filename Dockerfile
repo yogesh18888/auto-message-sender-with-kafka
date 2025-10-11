@@ -1,5 +1,5 @@
 # Use official Go base image
-FROM golang:1.20-alpine3.18
+FROM golang:1.24-alpine3.20
 
 # Set working directory inside the container
 WORKDIR /app

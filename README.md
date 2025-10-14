@@ -1,4 +1,4 @@
-# Auto Message Sender (Golang + PostgreSQL) for insider
+# Auto Message Sender (Golang + PostgreSQL)
 
 This project automatically sends 2 unsent messages from the database every 2 minutes using a custom Go ticker (no cron). Sent messages are tracked and not resent.
 Bonus: Message IDs are cached in Redis.

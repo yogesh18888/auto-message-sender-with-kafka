@@ -21,9 +21,13 @@ import (
 	"auto-message-sender-insider-project/internal/scheduler"
 	"flag"
 	"os"
+	"time"
+
+	"context"
 
 	"github.com/gin-gonic/gin"
 	"github.com/romana/rlog"
+	"github.com/segmentio/kafka-go"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 )
@@ -67,4 +71,18 @@ func main() {
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	r.Run(":8080")
+
+	reader := kafka.NewReader(kafka.ReaderConfig{
+		Brokers: []string{"localhost:9092"},
+		Topic:   "messages",
+		GroupID: "debug-consumer",
+	})
+	for {
+		msg, err := reader.ReadMessage(context.Background())
+		if err != nil {
+			rlog.Error(err)
+		}
+		rlog.Printf("Kafka message: %s\n", string(msg.Value))
+		time.Sleep(time.Second * 2)
+	}
 }

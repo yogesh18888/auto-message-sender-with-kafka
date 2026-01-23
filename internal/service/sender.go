@@ -3,30 +3,38 @@ package service
 import (
 	"auto-message-sender-insider-project/internal/appcontext"
 	"auto-message-sender-insider-project/internal/database"
-	"bytes"
+	kafkaproducer "auto-message-sender-insider-project/internal/kafka"
 	"context"
-	"encoding/json"
 	"fmt"
-	"net/http"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/romana/rlog"
 )
 
-const webhookURL = "https://webhook.site/5d06f938-94d1-4667-8ad8-fbbd0cc6aaa5"
-const authKey = "INS.me1x9uMcyYGlhKKQVPoc.bO3j9aZwRTOcA2Ywo"
-
 var (
 	Ctx = context.Background()
 )
 
+const (
+	kafkaBroker = "localhost:9092" //"kafka:9092"
+	kafkaTopic  = "messages"
+)
+
 func ProcessMessages(appCtx *appcontext.AppContext) {
 	rlog.Info("processing messages")
-	// Step 1: Query up to 2 unsent messages
-	rows, err := appCtx.DB.Query(`SELECT id, to_phone, content FROM messages WHERE sent = false LIMIT 2`)
+
+	// Init Kafka producer (ideally singleton, simplified here)
+	producer := kafkaproducer.NewProducer(kafkaBroker, kafkaTopic)
+	defer producer.Close()
+
+	rows, err := appCtx.DB.Query(`
+		SELECT id, to_phone, content 
+		FROM messages 
+		WHERE sent = false 
+		LIMIT 2`)
 	if err != nil {
-		rlog.Error(fmt.Sprintf("Error querying unsent messages: %v\n", err))
+		rlog.Error("Error querying unsent messages:", err)
 		return
 	}
 	defer rows.Close()
@@ -35,89 +43,56 @@ func ProcessMessages(appCtx *appcontext.AppContext) {
 	for rows.Next() {
 		var m database.Message
 		if err := rows.Scan(&m.ID, &m.ToPhone, &m.Content); err != nil {
-			rlog.Error(fmt.Sprintf("Error scanning row: %v\n", err))
+			rlog.Error("Error scanning row:", err)
 			continue
 		}
 		messages = append(messages, m)
 	}
-	if err := rows.Err(); err != nil {
-		rlog.Error(fmt.Sprintf("Error iterating rows: %v\n", err))
-	}
 
-	// Step 2: Send messages and update DB
 	for _, msg := range messages {
-		respMsgId, err := sendMessage(msg)
-		rlog.Info("response msgId:", respMsgId)
-		if err == nil {
-			now := time.Now()
-			_, err := appCtx.DB.Exec(
-				`UPDATE messages 
-				SET sent = true, sent_at = $1, message_id = $2
-				WHERE id = $3`,
-				now, respMsgId, msg.ID)
+		messageID := uuid.New().String()
 
-			if err != nil {
-				rlog.Error(fmt.Sprintf("Error updating message status for ID %d: %v\n", msg.ID, err))
-			} else {
-				rlog.Info(fmt.Sprintf("Message ID %d marked as sent.\n", msg.ID))
-				// Check if Redis client is available and server is reachable
-				if appCtx.RedisClient != nil {
-					_, err := appCtx.RedisClient.Ping(Ctx).Result()
-					if err != nil {
-						rlog.Warn("Redis not available, skipping caching:", err)
-					} else {
-						cacheKey := fmt.Sprintf("message:%d", msg.ID)
-						cacheValue := fmt.Sprintf("%s|%s", respMsgId, now.Format(time.RFC3339))
+		err := sendToKafka(producer, msg, messageID)
+		if err != nil {
+			rlog.Error("Failed to publish message:", err)
+			continue
+		}
 
-						err := appCtx.RedisClient.Set(Ctx, cacheKey, cacheValue, 24*time.Hour).Err()
-						if err != nil {
-							rlog.Error("Failed to cache message:", err)
-						} else {
-							rlog.Info("Cached message:", cacheKey)
-						}
-					}
-				} else {
-					rlog.Warn("Redis client not initialized, skipping caching")
-				}
+		now := time.Now()
+		_, err = appCtx.DB.Exec(
+			`UPDATE messages
+			 SET sent = true, sent_at = $1, message_id = $2
+			 WHERE id = $3`,
+			now, messageID, msg.ID,
+		)
+
+		if err != nil {
+			rlog.Error("DB update failed for message ID:", msg.ID, err)
+			continue
+		}
+
+		rlog.Info(fmt.Sprintf("Message ID %d sent to Kafka", msg.ID))
+
+		// Redis caching (unchanged)
+		if appCtx.RedisClient != nil {
+			if _, err := appCtx.RedisClient.Ping(Ctx).Result(); err == nil {
+				cacheKey := fmt.Sprintf("message:%d", msg.ID)
+				cacheValue := fmt.Sprintf("%s|%s", messageID, now.Format(time.RFC3339))
+				_ = appCtx.RedisClient.Set(Ctx, cacheKey, cacheValue, 24*time.Hour).Err()
 			}
 		}
 	}
 }
 
-func sendMessage(msg database.Message) (string, error) {
-	body, _ := json.Marshal(map[string]string{
-		"to":      msg.ToPhone,
-		"content": msg.Content,
-	})
-
-	req, _ := http.NewRequest("POST", webhookURL, bytes.NewBuffer(body))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-ins-auth-key", authKey)
-
-	client := &http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		rlog.Error(fmt.Sprintf("Failed to send message ID %d: %v\n", msg.ID, err))
-		return "", err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusAccepted {
-		rlog.Error(fmt.Sprintf("Response status code is other than expected for message ID %d: status code %d\n", msg.ID, resp.StatusCode))
-		return "", fmt.Errorf("unexpected status code: %d", resp.StatusCode)
+func sendToKafka(producer *kafkaproducer.Producer, msg database.Message, messageID string) error {
+	rlog.Info("sendToKafka: ", msg.ID)
+	payload := map[string]interface{}{
+		"id":         msg.ID,
+		"to_phone":   msg.ToPhone,
+		"content":    msg.Content,
+		"sent":       false,
+		"message_id": messageID,
 	}
 
-	// Simulate: Read and parse response
-	var responseBody struct {
-		MessageID string `json:"messageId"`
-		Status    string `json:"message"`
-	}
-
-	if err := json.NewDecoder(resp.Body).Decode(&responseBody); err != nil {
-		rlog.Error(fmt.Sprintf("Failed to decode webhook response for message ID %d: %v\n", msg.ID, err))
-		return "", err
-	}
-	rlog.Info("Response body:", responseBody)
-	// sending unique id at application level as we are not getting actual id from free version of webhook.site
-	return uuid.New().String(), nil
+	return producer.Send(Ctx, fmt.Sprintf("msg-%d", msg.ID), payload)
 }

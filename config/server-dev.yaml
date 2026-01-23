@@ -2,7 +2,8 @@ httpserver:
   port: 8082
 
 postgresql:
-  host: 'db'
+  #host:'db'
+  host: 'localhost'
   port: 5432
   username: 'postgres'
   password: 'secret'

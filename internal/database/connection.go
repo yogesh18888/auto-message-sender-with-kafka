@@ -12,7 +12,6 @@ import (
 var DatabaseConnection *sql.DB
 
 func ConnectDB(serverConfig *config.Config) error {
-	rlog.Info("connecting to db")
 	dsn := fmt.Sprintf(
 		"host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
 		serverConfig.DBServerConfig.Host,
@@ -21,6 +20,7 @@ func ConnectDB(serverConfig *config.Config) error {
 		serverConfig.DBServerConfig.Password,
 		serverConfig.DBServerConfig.Database,
 	)
+	rlog.Info("connecting to db:", dsn)
 
 	conn, err := sql.Open("postgres", dsn)
 	if err != nil {
